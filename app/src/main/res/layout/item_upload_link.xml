@@ -17,4 +17,12 @@
         android:textColorLink="#0000EE"
         android:text="https://www.google.com"/>
 
+    <ImageButton
+        android:id="@+id/btn_delete_item"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:layout_gravity="top|end"
+        android:src="@android:drawable/ic_menu_close_clear_cancel"
+        android:background="?attr/selectableItemBackgroundBorderless" />
+
 </FrameLayout>

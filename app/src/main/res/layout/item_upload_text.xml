@@ -8,11 +8,20 @@
     android:paddingBottom="8dp">
 
     <EditText
-        android:id="@+id/edit_text_content" 
+        android:id="@+id/edit_text_content"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@null"
         android:hint="내용을 입력하세요..."
+        android:inputType="textMultiLine"
         android:textSize="16sp"/>
+
+    <ImageButton
+        android:id="@+id/btn_delete_item"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:layout_gravity="top|end"
+        android:src="@android:drawable/ic_menu_close_clear_cancel"
+        android:background="?attr/selectableItemBackgroundBorderless" />
 
 </FrameLayout>

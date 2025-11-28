@@ -1,13 +1,10 @@
 package com.kmou.capstondesignarchive.Upload
 
-import android.Manifest
-import android.content.DialogInterface
-import android.content.Intent
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
-import android.provider.MediaStore
 import android.text.InputType
-import android.util.Patterns
+import android.util.Log
 import android.view.View
 import android.widget.EditText
 import android.widget.FrameLayout
@@ -18,12 +15,11 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.FileProvider
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.google.firebase.firestore.Blob
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.storage.FirebaseStorage
 import com.kmou.capstondesignarchive.R
 import com.kmou.capstondesignarchive.model.Project
 import kotlinx.coroutines.CoroutineScope
@@ -31,15 +27,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
-import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.UUID
+import java.io.ByteArrayOutputStream
 
 class UploadActivity : AppCompatActivity() {
 
     private lateinit var db: FirebaseFirestore
-    private lateinit var storage: FirebaseStorage
     private var uploaderUid: String? = null
 
     private lateinit var titleEditText: EditText
@@ -52,20 +44,13 @@ class UploadActivity : AppCompatActivity() {
     private lateinit var contentAdapter: UploadContentAdapter
     private val contentList = mutableListOf<Any>()
 
-    private var tempImageUri: Uri? = null
-
     private val pickMedia = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> handleSelectedUri(uri) }
-    private val takePicture = registerForActivityResult(ActivityResultContracts.TakePicture()) { success -> if (success) { handleSelectedUri(tempImageUri) } }
-    private val requestCameraPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
-        if (isGranted) { launchCamera() } else { Toast.makeText(this, "카메라 권한이 거부되었습니다.", Toast.LENGTH_SHORT).show() }
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_upload)
 
         db = FirebaseFirestore.getInstance()
-        storage = FirebaseStorage.getInstance()
         uploaderUid = intent.getStringExtra("userId")
 
         if (uploaderUid.isNullOrEmpty()) {
@@ -89,7 +74,7 @@ class UploadActivity : AppCompatActivity() {
     }
 
     private fun setupRecyclerView() {
-        contentAdapter = UploadContentAdapter(contentList)
+        contentAdapter = UploadContentAdapter(contentList) { position -> deleteItem(position) }
         contentRecyclerView.layoutManager = LinearLayoutManager(this)
         contentRecyclerView.adapter = contentAdapter
         updatePlaceholderVisibility()
@@ -99,34 +84,25 @@ class UploadActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.btn_close).setOnClickListener { finish() }
         findViewById<TextView>(R.id.btn_next).setOnClickListener { uploadProject() }
         findViewById<ImageButton>(R.id.btn_add_image).setOnClickListener { launchPhotoPicker() }
-        findViewById<ImageButton>(R.id.btn_add_camera).setOnClickListener { requestCameraPermission.launch(Manifest.permission.CAMERA) }
         findViewById<ImageButton>(R.id.btn_add_text).setOnClickListener { addTextItem() }
         findViewById<ImageButton>(R.id.btn_add_html).setOnClickListener { showAddLinkDialog() }
     }
 
     private fun launchPhotoPicker() {
-        pickMedia.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
-    }
-
-    private fun launchCamera() {
-        createImageUri()?.let { uri ->
-            tempImageUri = uri
-            takePicture.launch(uri)
-        } ?: run {
-            Toast.makeText(this, "사진 파일을 생성하는데 실패했습니다.", Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    private fun createImageUri(): Uri? {
-        val timeStamp: String = SimpleDateFormat("yyyyMMdd_HHmmss").format(Date())
-        val storageDir: File? = getExternalFilesDir(".")
-        val file = File.createTempFile("JPEG_${timeStamp}_", ".jpg", storageDir)
-        return FileProvider.getUriForFile(this, "${applicationContext.packageName}.provider", file)
+        // 이미지 전용으로 수정 (동영상 제외)
+        pickMedia.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
     }
 
     private fun addTextItem() {
         contentList.add("")
         contentAdapter.notifyItemInserted(contentList.size - 1)
+        updatePlaceholderVisibility()
+    }
+
+    private fun deleteItem(position: Int) {
+        contentList.removeAt(position)
+        contentAdapter.notifyItemRemoved(position)
+        contentAdapter.notifyItemRangeChanged(position, contentList.size)
         updatePlaceholderVisibility()
     }
 
@@ -142,13 +118,9 @@ class UploadActivity : AppCompatActivity() {
                 if (!url.startsWith("http://") && !url.startsWith("https://")) {
                     url = "https://$url"
                 }
-                if (Patterns.WEB_URL.matcher(url).matches()) {
-                    contentList.add(url)
-                    contentAdapter.notifyItemInserted(contentList.size - 1)
-                    updatePlaceholderVisibility()
-                } else {
-                    Toast.makeText(this, "올바른 URL 형식이 아닙니다.", Toast.LENGTH_SHORT).show()
-                }
+                contentList.add(url)
+                contentAdapter.notifyItemInserted(contentList.size - 1)
+                updatePlaceholderVisibility()
             } else {
                 Toast.makeText(this, "URL을 입력해주세요.", Toast.LENGTH_SHORT).show()
             }
@@ -203,6 +175,7 @@ class UploadActivity : AppCompatActivity() {
                 Toast.makeText(this@UploadActivity, "프로젝트가 성공적으로 업로드되었습니다.", Toast.LENGTH_SHORT).show()
                 finish()
             } catch (e: Exception) {
+                Log.e("UploadActivity", "Upload failed", e)
                 Toast.makeText(this@UploadActivity, "업로드 실패: ${e.message}", Toast.LENGTH_LONG).show()
             } finally {
                 setLoading(false)
@@ -210,14 +183,39 @@ class UploadActivity : AppCompatActivity() {
         }
     }
 
-    private suspend fun processContent(): List<Map<String, String>> = withContext(Dispatchers.IO) {
-        val processedList = mutableListOf<Map<String, String>>()
+    private fun getBytesFromUri(uri: Uri): ByteArray? {
+        return contentResolver.openInputStream(uri)?.use { inputStream ->
+            val bitmap = BitmapFactory.decodeStream(inputStream) ?: return@use null
+
+            val outputStream = ByteArrayOutputStream()
+            var quality = 100
+            // JPEG 형식으로 압축, 품질 100으로 시작
+            bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, quality, outputStream)
+
+            // 파일 크기가 1MB를 넘고, 품질이 10보다 높으면 압축률을 높여 재시도
+            while (outputStream.size() > 1_000_000 && quality > 10) {
+                outputStream.reset() // 스트림 초기화
+                quality -= 10 // 품질 10% 감소
+                bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, quality, outputStream)
+            }
+
+            outputStream.toByteArray()
+        }
+    }
+
+    private suspend fun processContent(): List<Map<String, Any>> = withContext(Dispatchers.IO) {
+        val processedList = mutableListOf<Map<String, Any>>()
         contentList.forEach { item ->
             when (item) {
                 is Uri -> {
-                    val downloadUrl = uploadFileToStorage(item)
-                    val type = if (contentResolver.getType(item)?.startsWith("video/") == true) "video" else "image"
-                    processedList.add(mapOf("type" to type, "value" to downloadUrl))
+                    val imageBytes = getBytesFromUri(item)
+                    if (imageBytes != null) {
+                        if (imageBytes.size > 1_000_000) { // 압축 후에도 1MB를 초과하는지 최종 확인
+                            throw Exception("이미지를 압축했지만 파일 크기가 여전히 1MB를 초과합니다.")
+                        }
+                        val blob = Blob.fromBytes(imageBytes)
+                        processedList.add(mapOf("type" to "image", "value" to blob))
+                    }
                 }
                 is String -> {
                     val type = if (item.startsWith("http")) "link" else "text"
@@ -228,19 +226,11 @@ class UploadActivity : AppCompatActivity() {
         processedList
     }
 
-    private suspend fun uploadFileToStorage(uri: Uri): String {
-        val fileName = UUID.randomUUID().toString()
-        val ref = storage.reference.child("uploads/${fileName}")
-        val uploadTask = ref.putFile(uri)
-        return uploadTask.await().storage.downloadUrl.await().toString()
-    }
-
     private fun setLoading(isLoading: Boolean) {
         progressOverlay.visibility = if (isLoading) View.VISIBLE else View.GONE
         findViewById<TextView>(R.id.btn_next).isEnabled = !isLoading
         findViewById<TextView>(R.id.btn_close).isEnabled = !isLoading
         findViewById<ImageButton>(R.id.btn_add_image).isEnabled = !isLoading
-        findViewById<ImageButton>(R.id.btn_add_camera).isEnabled = !isLoading
         findViewById<ImageButton>(R.id.btn_add_text).isEnabled = !isLoading
         findViewById<ImageButton>(R.id.btn_add_html).isEnabled = !isLoading
     }

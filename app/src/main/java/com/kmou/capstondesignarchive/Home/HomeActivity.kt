@@ -8,6 +8,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.bottomnavigation.BottomNavigationView
+import com.google.firebase.firestore.Blob
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
@@ -15,35 +16,26 @@ import com.kmou.capstondesignarchive.LoginActivity
 import com.kmou.capstondesignarchive.Profile.ProfileActivity
 import com.kmou.capstondesignarchive.R
 import com.kmou.capstondesignarchive.Upload.UploadActivity
-
-// ✅ Firestore 데이터 구조와 맞춘 데이터 클래스
-data class ProjectItem(
-    val title: String = "",
-    val team: String = "",
-    val department: String = "",
-    val summary: String = ""
-)
+import com.kmou.capstondesignarchive.model.Project
 
 class HomeActivity : AppCompatActivity() {
 
     private var userId: String? = null
 
-    // ✅ Firestore, RecyclerView 관련 변수
     private lateinit var db: FirebaseFirestore
     private lateinit var recyclerView: RecyclerView
     private lateinit var adapter: ContentAdapter
     private val contentList = mutableListOf<ContentItem>()
 
-    // ✅ 페이지네이션 관련 변수
-    private var lastVisible: DocumentSnapshot? = null // 마지막으로 불러온 문서
-    private var isLoading = false // 데이터 로딩 중인지 여부
-    private val pageSize = 10L // 한 번에 불러올 데이터 개수
+    private var lastVisible: DocumentSnapshot? = null
+    private var isLoading = false
+    private val pageSize = 10L
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_home)
 
-        handleIntent(intent) // ✅ Intent 처리 로직 활성화
+        handleIntent(intent)
 
         db = FirebaseFirestore.getInstance()
 
@@ -54,17 +46,14 @@ class HomeActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        // 화면이 다시 나타날 때마다 데이터를 새로고침합니다.
         refreshProjects()
     }
 
-    // ✅ onNewIntent 추가: 앱이 이미 실행 중일 때 로그인 정보를 받기 위함
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleIntent(intent)
     }
 
-    // ✅ Intent에서 userId를 추출하는 함수
     private fun handleIntent(intent: Intent) {
         if (intent.hasExtra("userId")) {
             userId = intent.getStringExtra("userId")
@@ -116,11 +105,17 @@ class HomeActivity : AppCompatActivity() {
                     return@addOnSuccessListener
                 }
                 lastVisible = documents.documents[documents.size() - 1]
-                for (doc in documents) {
-                    val title = doc.getString("title") ?: "제목 없음"
-                    val team = doc.getString("team") ?: "팀 미정"
-                    contentList.add(ContentItem(R.drawable.dummy_image, title, team))
+
+                val newItems = documents.mapNotNull { doc ->
+                    val project = doc.toObject(Project::class.java)
+                    val firstImageBlob = project.content
+                        .firstOrNull { it["type"] == "image" }?.get("value") as? Blob
+                    val imageData = firstImageBlob?.toBytes()
+
+                    // doc.id를 사용하여 고유 ID를 ContentItem에 추가
+                    ContentItem(id = doc.id, imageData = imageData, title = project.title, subtitle = project.team)
                 }
+                contentList.addAll(newItems)
                 adapter.notifyDataSetChanged()
                 isLoading = false
             }
@@ -162,9 +157,9 @@ class HomeActivity : AppCompatActivity() {
                     true
                 }
                 R.id.nav_upload -> {
-                    if (!userId.isNullOrEmpty()) { // ✅ userId 유무로 확인
+                    if (!userId.isNullOrEmpty()) {
                         val intent = Intent(this, UploadActivity::class.java)
-                        intent.putExtra("userId", userId) // ✅ UploadActivity에도 userId 전달
+                        intent.putExtra("userId", userId)
                         startActivity(intent)
                     } else {
                         Toast.makeText(this, "로그인이 필요합니다.", Toast.LENGTH_SHORT).show()
@@ -177,7 +172,7 @@ class HomeActivity : AppCompatActivity() {
                     true
                 }
                 R.id.nav_profile -> {
-                    if (!userId.isNullOrEmpty()) { // ✅ userId 유무로 확인
+                    if (!userId.isNullOrEmpty()) {
                         val intent = Intent(this, ProfileActivity::class.java)
                         intent.putExtra("userId", userId)
                         startActivity(intent)
