@@ -75,6 +75,15 @@
             android:inputType="text"/>
 
         <EditText
+            android:id="@+id/edit_project_year"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:hint="연도"
+            android:imeOptions="actionNext"
+            android:inputType="number"/>
+
+        <EditText
             android:id="@+id/edit_project_department"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -89,7 +98,7 @@
         android:layout_width="0dp"
         android:layout_height="1dp"
         android:background="#E0E0E0"
-        app:layout_constraintTop_toBottomOf="@+id/project_meta_layout"
+        app:layout_constraintTop_toBottomOf="@id/project_meta_layout"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"/>
 

@@ -36,6 +36,7 @@ class UploadActivity : AppCompatActivity() {
 
     private lateinit var titleEditText: EditText
     private lateinit var teamEditText: EditText
+    private lateinit var yearEditText: EditText
     private lateinit var departmentEditText: EditText
     private lateinit var contentRecyclerView: RecyclerView
     private lateinit var placeholderView: View
@@ -67,6 +68,7 @@ class UploadActivity : AppCompatActivity() {
     private fun initViews() {
         titleEditText = findViewById(R.id.edit_project_title)
         teamEditText = findViewById(R.id.edit_project_team)
+        yearEditText = findViewById(R.id.edit_project_year)
         departmentEditText = findViewById(R.id.edit_project_department)
         contentRecyclerView = findViewById(R.id.recycler_view_content)
         placeholderView = findViewById(R.id.placeholder_view)
@@ -89,7 +91,6 @@ class UploadActivity : AppCompatActivity() {
     }
 
     private fun launchPhotoPicker() {
-        // 이미지 전용으로 수정 (동영상 제외)
         pickMedia.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
     }
 
@@ -147,10 +148,11 @@ class UploadActivity : AppCompatActivity() {
     private fun uploadProject() {
         val title = titleEditText.text.toString().trim()
         val team = teamEditText.text.toString().trim()
+        val year = yearEditText.text.toString().trim()
         val department = departmentEditText.text.toString().trim()
 
-        if (title.isEmpty() || team.isEmpty() || department.isEmpty()) {
-            Toast.makeText(this, "프로젝트 제목, 팀, 학부를 모두 입력해주세요.", Toast.LENGTH_SHORT).show()
+        if (title.isEmpty() || team.isEmpty() || year.isEmpty() || department.isEmpty()) {
+            Toast.makeText(this, "프로젝트의 모든 정보를 입력해주세요.", Toast.LENGTH_SHORT).show()
             return
         }
         if (contentList.isEmpty()) {
@@ -166,6 +168,7 @@ class UploadActivity : AppCompatActivity() {
                 val project = Project(
                     title = title,
                     team = team,
+                    year = year,
                     department = department,
                     content = processedContent,
                     createdAt = System.currentTimeMillis(),
@@ -189,13 +192,11 @@ class UploadActivity : AppCompatActivity() {
 
             val outputStream = ByteArrayOutputStream()
             var quality = 100
-            // JPEG 형식으로 압축, 품질 100으로 시작
             bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, quality, outputStream)
 
-            // 파일 크기가 1MB를 넘고, 품질이 10보다 높으면 압축률을 높여 재시도
             while (outputStream.size() > 1_000_000 && quality > 10) {
-                outputStream.reset() // 스트림 초기화
-                quality -= 10 // 품질 10% 감소
+                outputStream.reset()
+                quality -= 10
                 bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, quality, outputStream)
             }
 
@@ -210,7 +211,7 @@ class UploadActivity : AppCompatActivity() {
                 is Uri -> {
                     val imageBytes = getBytesFromUri(item)
                     if (imageBytes != null) {
-                        if (imageBytes.size > 1_000_000) { // 압축 후에도 1MB를 초과하는지 최종 확인
+                        if (imageBytes.size > 1_000_000) {
                             throw Exception("이미지를 압축했지만 파일 크기가 여전히 1MB를 초과합니다.")
                         }
                         val blob = Blob.fromBytes(imageBytes)
