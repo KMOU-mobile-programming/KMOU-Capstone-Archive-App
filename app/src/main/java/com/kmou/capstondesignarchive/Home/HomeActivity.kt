@@ -12,13 +12,14 @@ import com.google.firebase.firestore.Blob
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
+import com.kmou.capstondesignarchive.Filtering.FilterBottomSheet
 import com.kmou.capstondesignarchive.LoginActivity
 import com.kmou.capstondesignarchive.Profile.ProfileActivity
 import com.kmou.capstondesignarchive.R
 import com.kmou.capstondesignarchive.Upload.UploadActivity
 import com.kmou.capstondesignarchive.model.Project
 
-class HomeActivity : AppCompatActivity() {
+class HomeActivity : AppCompatActivity(), FilterBottomSheet.OnFilterAppliedListener {
 
     private var userId: String? = null
 
@@ -30,6 +31,9 @@ class HomeActivity : AppCompatActivity() {
     private var lastVisible: DocumentSnapshot? = null
     private var isLoading = false
     private val pageSize = 10L
+
+    private var selectedYear: String? = null
+    private var selectedDepartment: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -90,15 +94,26 @@ class HomeActivity : AppCompatActivity() {
         if (isLoading) return
         isLoading = true
 
-        var query = db.collection("projects")
-            .orderBy("createdAt", Query.Direction.DESCENDING)
-            .limit(pageSize)
+        var query: Query = db.collection("projects")
 
+        // Apply filters
+        if (selectedYear != null) {
+            query = query.whereEqualTo("year", selectedYear)
+        }
+        if (selectedDepartment != null) {
+            query = query.whereEqualTo("department", selectedDepartment)
+        }
+
+        // Apply ordering
+        query = query.orderBy("createdAt", Query.Direction.DESCENDING)
+
+        // Apply pagination cursor
         if (lastVisible != null) {
             query = query.startAfter(lastVisible!!)
         }
 
-        query.get()
+        // Apply limit for the page size
+        query.limit(pageSize).get()
             .addOnSuccessListener { documents ->
                 if (documents.isEmpty) {
                     isLoading = false
@@ -112,7 +127,6 @@ class HomeActivity : AppCompatActivity() {
                         .firstOrNull { it["type"] == "image" }?.get("value") as? Blob
                     val imageData = firstImageBlob?.toBytes()
 
-                    // doc.id를 사용하여 고유 ID를 ContentItem에 추가
                     ContentItem(id = doc.id, imageData = imageData, title = project.title, subtitle = project.team)
                 }
                 contentList.addAll(newItems)
@@ -136,7 +150,7 @@ class HomeActivity : AppCompatActivity() {
         }
 
         filterIcon.setOnClickListener {
-            val filterBottomSheet = FilterBottomSheet()
+            val filterBottomSheet = FilterBottomSheet.newInstance(selectedYear, selectedDepartment)
             filterBottomSheet.show(supportFragmentManager, FilterBottomSheet.TAG)
         }
     }
@@ -184,5 +198,11 @@ class HomeActivity : AppCompatActivity() {
                 else -> false
             }
         }
+    }
+
+    override fun onFilterApplied(year: String?, department: String?) {
+        selectedYear = year
+        selectedDepartment = department
+        refreshProjects()
     }
 }
