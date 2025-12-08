@@ -62,15 +62,6 @@
             android:background="@drawable/tab_selected_bg"
             android:layout_marginHorizontal="8dp"/>
 
-        <Button
-            android:id="@+id/btnSave"
-            android:layout_width="80dp"
-            android:layout_height="36dp"
-            android:text="저장"
-            android:textSize="13sp"
-            android:textColor="@color/black"
-            android:background="@drawable/tab_unselected_bg"
-            android:layout_marginHorizontal="8dp"/>
     </LinearLayout>
 
     <!-- 프래그먼트 표시 영역 -->

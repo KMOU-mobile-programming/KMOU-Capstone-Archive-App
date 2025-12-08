@@ -11,16 +11,17 @@ class ProfileActivity : AppCompatActivity() {
 
     private lateinit var btnWork: Button
     private lateinit var btnInfo: Button
-    private lateinit var btnSave: Button
+    private var userId: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_profile)
 
+        userId = intent.getStringExtra("userId")
+
         // 🔹 버튼 초기화 (제네릭 필수)
         btnWork = findViewById<Button>(R.id.btnWork)
         btnInfo = findViewById<Button>(R.id.btnInfo)
-        btnSave = findViewById<Button>(R.id.btnSave)
 
         // 🔹 앱 진입 시 기본은 "정보" 탭
         selectTab(btnInfo)
@@ -29,17 +30,13 @@ class ProfileActivity : AppCompatActivity() {
         // 🔹 탭 클릭 리스너
         btnWork.setOnClickListener {
             selectTab(btnWork)
-            replaceFragment(ProfileWorkFragment())
+            val fragment = ProfileWorkFragment.newInstance(userId)
+            replaceFragment(fragment)
         }
 
         btnInfo.setOnClickListener {
             selectTab(btnInfo)
             replaceFragment(ProfileInfoFragment())
-        }
-
-        btnSave.setOnClickListener {
-            selectTab(btnSave)
-            replaceFragment(ProfileSaveFragment())
         }
     }
 
@@ -59,7 +56,7 @@ class ProfileActivity : AppCompatActivity() {
         val white = ContextCompat.getColor(this, android.R.color.white)
         val black = ContextCompat.getColor(this, android.R.color.black)
 
-        val buttons = listOf(btnWork, btnInfo, btnSave)
+        val buttons = listOf(btnWork, btnInfo)
         for (btn in buttons) {
             if (btn == selected) {
                 btn.background = selectedBg
