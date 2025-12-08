@@ -4,12 +4,13 @@ import android.os.Bundle
 import android.view.View
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
-import com.google.firebase.database.DatabaseReference
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.FirebaseDatabase
 
 class RegisterActivity : AppCompatActivity() {
 
-    private lateinit var dbRef: DatabaseReference
+    private lateinit var auth: FirebaseAuth
+    private val db = FirebaseDatabase.getInstance().reference
 
     private lateinit var userTypeSpinner: Spinner
     private lateinit var studentLayout: LinearLayout
@@ -20,7 +21,7 @@ class RegisterActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_register)
 
-        dbRef = FirebaseDatabase.getInstance().getReference("users")
+        auth = FirebaseAuth.getInstance()
 
         userTypeSpinner = findViewById(R.id.userTypeSpinner)
         studentLayout = findViewById(R.id.studentLayout)
@@ -28,14 +29,13 @@ class RegisterActivity : AppCompatActivity() {
         companyLayout = findViewById(R.id.companyLayout)
 
         userTypeSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                when (position) {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, pos: Int, id: Long) {
+                when (pos) {
                     0 -> showLayout("student")
                     1 -> showLayout("professor")
                     2 -> showLayout("company")
                 }
             }
-
             override fun onNothingSelected(parent: AdapterView<*>?) {}
         }
 
@@ -44,133 +44,130 @@ class RegisterActivity : AppCompatActivity() {
         }
     }
 
-    private fun showLayout(type: String) {
-        studentLayout.visibility = if (type == "student") View.VISIBLE else View.GONE
-        professorLayout.visibility = if (type == "professor") View.VISIBLE else View.GONE
-        companyLayout.visibility = if (type == "company") View.VISIBLE else View.GONE
+    private fun showLayout(role: String) {
+        studentLayout.visibility = if (role == "student") View.VISIBLE else View.GONE
+        professorLayout.visibility = if (role == "professor") View.VISIBLE else View.GONE
+        companyLayout.visibility = if (role == "company") View.VISIBLE else View.GONE
     }
 
+    // -----------------------------------------------------
+    //  사용자 유형에 따라 분기
+    // -----------------------------------------------------
     private fun registerUser() {
-        val selectedType = userTypeSpinner.selectedItem.toString()
-
-        when (selectedType) {
-            "한국해양대 학생" -> {
-                val id = findViewById<EditText>(R.id.editStudentId).text.toString()
-                val name = findViewById<EditText>(R.id.editStudentName).text.toString()
-                val pw = findViewById<EditText>(R.id.editStudentPassword).text.toString()
-                val faculty = findViewById<EditText>(R.id.editStudentFaculty).text.toString()
-                val major = findViewById<EditText>(R.id.editStudentMajor).text.toString()
-
-                if (id.isEmpty() || name.isEmpty() || pw.isEmpty() || faculty.isEmpty() || major.isEmpty()) {
-                    Toast.makeText(this, "모든 항목을 입력해주세요.", Toast.LENGTH_SHORT).show()
-                    return
-                }
-
-                // (기존 코드 동일 - 양호)
-                dbRef.child("students").child(id).get().addOnSuccessListener { snapshot ->
-                    if (snapshot.exists()) {
-                        Toast.makeText(this, "이미 존재하는 학번입니다.", Toast.LENGTH_SHORT).show()
-                    } else {
-                        val student = Student(id, name, pw, faculty, major)
-                        dbRef.child("students").child(id).setValue(student)
-                            .addOnSuccessListener {
-                                Toast.makeText(this, "학생 회원가입 완료!", Toast.LENGTH_SHORT).show()
-                                finish()
-                            }
-                            .addOnFailureListener {
-                                Toast.makeText(this, "등록 실패: ${it.message}", Toast.LENGTH_SHORT).show()
-                            }
-                    }
-                }.addOnFailureListener {
-                    Toast.makeText(this, "DB 연결 오류: ${it.message}", Toast.LENGTH_SHORT).show()
-                }
-            }
-
-            "교수" -> {
-                val id = findViewById<EditText>(R.id.editProfessorId).text.toString()
-                val name = findViewById<EditText>(R.id.editProfessorName).text.toString()
-                val pw = findViewById<EditText>(R.id.editProfessorPassword).text.toString()
-                val faculty = findViewById<EditText>(R.id.editProfessorFaculty).text.toString()
-                val major = findViewById<EditText>(R.id.editProfessorMajor).text.toString()
-
-                if (id.isEmpty() || name.isEmpty() || pw.isEmpty() || faculty.isEmpty() || major.isEmpty()) {
-                    Toast.makeText(this, "모든 항목을 입력해주세요.", Toast.LENGTH_SHORT).show()
-                    return
-                }
-
-                // ✅ 2. 교수 ID 중복 확인 로직 (추가)
-                dbRef.child("professors").child(id).get().addOnSuccessListener { snapshot ->
-                    if (snapshot.exists()) {
-                        Toast.makeText(this, "이미 존재하는 ID입니다.", Toast.LENGTH_SHORT).show()
-                    } else {
-                        val professor = Professor(id, name, pw, faculty, major)
-                        dbRef.child("professors").child(id).setValue(professor)
-                            .addOnSuccessListener {
-                                Toast.makeText(this, "교수 등록 완료", Toast.LENGTH_SHORT).show()
-                                finish()
-                            }
-                            .addOnFailureListener {
-                                Toast.makeText(this, "등록 실패: ${it.message}", Toast.LENGTH_SHORT).show()
-                            }
-                    }
-                }.addOnFailureListener {
-                    Toast.makeText(this, "DB 연결 오류: ${it.message}", Toast.LENGTH_SHORT).show()
-                }
-            }
-
-            "기업" -> {
-                val companyName = findViewById<EditText>(R.id.editCompanyName).text.toString()
-                val id = findViewById<EditText>(R.id.editCompanyId).text.toString()
-                val pw = findViewById<EditText>(R.id.editCompanyPassword).text.toString()
-
-                if (companyName.isEmpty() || id.isEmpty() || pw.isEmpty()) {
-                    Toast.makeText(this, "모든 항목을 입력해주세요.", Toast.LENGTH_SHORT).show()
-                    return
-                }
-
-                // ✅ 3. 기업 ID 중복 확인 로직 (추가)
-                dbRef.child("companies").child(id).get().addOnSuccessListener { snapshot ->
-                    if (snapshot.exists()) {
-                        Toast.makeText(this, "이미 존재하는 ID입니다.", Toast.LENGTH_SHORT).show()
-                    } else {
-                        val company = Company(companyName, id, pw)
-                        dbRef.child("companies").child(id).setValue(company)
-                            .addOnSuccessListener {
-                                Toast.makeText(this, "기업 등록 완료", Toast.LENGTH_SHORT).show()
-                                finish()
-                            }
-                            .addOnFailureListener {
-                                Toast.makeText(this, "등록 실패: ${it.message}", Toast.LENGTH_SHORT).show()
-                            }
-                    }
-                }.addOnFailureListener {
-                    Toast.makeText(this, "DB 연결 오류: ${it.message}", Toast.LENGTH_SHORT).show()
-                }
-            }
+        when (userTypeSpinner.selectedItem.toString()) {
+            "한국해양대 학생" -> registerStudent()
+            "교수" -> registerProfessor()
+            "기업" -> registerCompany()
         }
     }
+
+    // -----------------------------------------------------
+    //  학생: 학번 → 이메일 변환하여 Auth 등록
+    // -----------------------------------------------------
+    private fun registerStudent() {
+        val studentNumber = findViewById<EditText>(R.id.editStudentNumber).text.toString()
+        val name = findViewById<EditText>(R.id.editStudentName).text.toString()
+        val password = findViewById<EditText>(R.id.editStudentPassword).text.toString()
+        val faculty = findViewById<EditText>(R.id.editStudentFaculty).text.toString()
+        val major = findViewById<EditText>(R.id.editStudentMajor).text.toString()
+
+        if (studentNumber.isEmpty() || name.isEmpty() || password.isEmpty() ||
+            faculty.isEmpty() || major.isEmpty()
+        ) {
+            Toast.makeText(this, "모든 항목을 입력하세요.", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val email = "$studentNumber@kmou.app"   //  학번 기반 이메일 생성
+
+        auth.createUserWithEmailAndPassword(email, password)
+            .addOnSuccessListener {
+                val uid = it.user!!.uid
+
+                val data = mapOf(
+                    "role" to "student",
+                    "studentNumber" to studentNumber,
+                    "name" to name,
+                    "faculty" to faculty,
+                    "major" to major
+                )
+
+                db.child("users").child(uid).setValue(data)
+                Toast.makeText(this, "학생 회원가입 완료", Toast.LENGTH_SHORT).show()
+                finish()
+            }
+            .addOnFailureListener { e ->
+                Toast.makeText(this, "회원가입 실패: ${e.message}", Toast.LENGTH_SHORT).show()
+            }
+    }
+
+    // -----------------------------------------------------
+    //  교수: 이메일 그대로 사용
+    // -----------------------------------------------------
+    private fun registerProfessor() {
+        val email = findViewById<EditText>(R.id.editProfessorEmail).text.toString()
+        val name = findViewById<EditText>(R.id.editProfessorName).text.toString()
+        val password = findViewById<EditText>(R.id.editProfessorPassword).text.toString()
+        val faculty = findViewById<EditText>(R.id.editProfessorFaculty).text.toString()
+        val major = findViewById<EditText>(R.id.editProfessorMajor).text.toString()
+
+        if (email.isEmpty() || name.isEmpty() || password.isEmpty() ||
+            faculty.isEmpty() || major.isEmpty()
+        ) {
+            Toast.makeText(this, "모든 항목을 입력하세요.", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        auth.createUserWithEmailAndPassword(email, password)
+            .addOnSuccessListener {
+                val uid = it.user!!.uid
+
+                val data = mapOf(
+                    "role" to "professor",
+                    "email" to email,
+                    "name" to name,
+                    "faculty" to faculty,
+                    "major" to major
+                )
+
+                db.child("users").child(uid).setValue(data)
+                Toast.makeText(this, "교수 회원가입 완료", Toast.LENGTH_SHORT).show()
+                finish()
+            }
+            .addOnFailureListener { e ->
+                Toast.makeText(this, "회원가입 실패: ${e.message}", Toast.LENGTH_SHORT).show()
+            }
+    }
+
+    // -----------------------------------------------------
+    //  기업: 이메일 그대로 사용
+    // -----------------------------------------------------
+    private fun registerCompany() {
+        val email = findViewById<EditText>(R.id.editCompanyEmail).text.toString()
+        val companyName = findViewById<EditText>(R.id.editCompanyName).text.toString()
+        val password = findViewById<EditText>(R.id.editCompanyPassword).text.toString()
+
+        if (email.isEmpty() || companyName.isEmpty() || password.isEmpty()) {
+            Toast.makeText(this, "모든 항목을 입력하세요.", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        auth.createUserWithEmailAndPassword(email, password)
+            .addOnSuccessListener {
+                val uid = it.user!!.uid
+
+                val data = mapOf(
+                    "role" to "company",
+                    "email" to email,
+                    "companyName" to companyName
+                )
+
+                db.child("users").child(uid).setValue(data)
+                Toast.makeText(this, "기업 회원가입 완료", Toast.LENGTH_SHORT).show()
+                finish()
+            }
+            .addOnFailureListener { e ->
+                Toast.makeText(this, "회원가입 실패: ${e.message}", Toast.LENGTH_SHORT).show()
+            }
+    }
 }
-
-/** 데이터 클래스 정의 **/
-// (데이터 클래스는 변경 사항 없음)
-data class Student(
-    val studentId: String = "",
-    val name: String = "",
-    val password: String = "",
-    val faculty: String = "",
-    val major: String = ""
-)
-
-data class Professor(
-    val id: String = "",
-    val name: String = "",
-    val password: String = "",
-    val faculty: String = "",
-    val major: String = ""
-)
-
-data class Company(
-    val companyName: String = "",
-    val id: String = "",
-    val password: String = ""
-)

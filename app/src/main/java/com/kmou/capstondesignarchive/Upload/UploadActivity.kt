@@ -18,6 +18,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.Blob
 import com.google.firebase.firestore.FirebaseFirestore
 import com.kmou.capstondesignarchive.R
@@ -28,16 +29,17 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
+import java.util.Calendar
 
 class UploadActivity : AppCompatActivity() {
 
     private lateinit var db: FirebaseFirestore
-    private var uploaderUid: String? = null
+    private lateinit var uploaderUid: String
 
     private lateinit var titleEditText: EditText
     private lateinit var teamEditText: EditText
-    private lateinit var yearEditText: EditText
     private lateinit var departmentEditText: EditText
+    private lateinit var majorEditText: EditText
     private lateinit var contentRecyclerView: RecyclerView
     private lateinit var placeholderView: View
     private lateinit var progressOverlay: FrameLayout
@@ -45,20 +47,25 @@ class UploadActivity : AppCompatActivity() {
     private lateinit var contentAdapter: UploadContentAdapter
     private val contentList = mutableListOf<Any>()
 
-    private val pickMedia = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> handleSelectedUri(uri) }
+    private val pickMedia =
+        registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+            handleSelectedUri(uri)
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_upload)
 
         db = FirebaseFirestore.getInstance()
-        uploaderUid = intent.getStringExtra("userId")
 
-        if (uploaderUid.isNullOrEmpty()) {
-            Toast.makeText(this, "로그인 정보가 올바르지 않습니다.", Toast.LENGTH_SHORT).show()
+        // 🔥 Auth 기반 uid 사용 (Intent에서 받지 않음)
+        uploaderUid = FirebaseAuth.getInstance().currentUser?.uid ?: run {
+            Toast.makeText(this, "로그인이 필요합니다.", Toast.LENGTH_SHORT).show()
             finish()
             return
         }
+
+        createUserDocumentIfNotExists(uploaderUid)
 
         initViews()
         setupListeners()
@@ -68,8 +75,8 @@ class UploadActivity : AppCompatActivity() {
     private fun initViews() {
         titleEditText = findViewById(R.id.edit_project_title)
         teamEditText = findViewById(R.id.edit_project_team)
-        yearEditText = findViewById(R.id.edit_project_year)
         departmentEditText = findViewById(R.id.edit_project_department)
+        majorEditText = findViewById(R.id.edit_project_major)
         contentRecyclerView = findViewById(R.id.recycler_view_content)
         placeholderView = findViewById(R.id.placeholder_view)
         progressOverlay = findViewById(R.id.progress_overlay)
@@ -145,16 +152,21 @@ class UploadActivity : AppCompatActivity() {
         contentRecyclerView.isVisible = contentList.isNotEmpty()
     }
 
+    // -------------------------------------------------------------------
+    // 🔥 업로드 로직 (Firestore + uploaderUid 저장)
+    // -------------------------------------------------------------------
     private fun uploadProject() {
         val title = titleEditText.text.toString().trim()
         val team = teamEditText.text.toString().trim()
-        val year = yearEditText.text.toString().trim()
+        val year = java.util.Calendar.getInstance().get(Calendar.YEAR).toString()
         val department = departmentEditText.text.toString().trim()
+        val major = majorEditText.text.toString().trim()
 
-        if (title.isEmpty() || team.isEmpty() || year.isEmpty() || department.isEmpty()) {
+        if (title.isEmpty() || team.isEmpty() || department.isEmpty() || major.isEmpty()) {
             Toast.makeText(this, "프로젝트의 모든 정보를 입력해주세요.", Toast.LENGTH_SHORT).show()
             return
         }
+
         if (contentList.isEmpty()) {
             Toast.makeText(this, "프로젝트 내용을 1개 이상 추가해주세요.", Toast.LENGTH_SHORT).show()
             return
@@ -165,18 +177,29 @@ class UploadActivity : AppCompatActivity() {
         CoroutineScope(Dispatchers.Main).launch {
             try {
                 val processedContent = processContent()
+
+                // 🔥 uploaderUid 필드 Auth 기반으로 올바르게 저장
                 val project = Project(
                     title = title,
                     team = team,
                     year = year,
                     department = department,
+                    major = major,
                     content = processedContent,
                     createdAt = System.currentTimeMillis(),
-                    uploaderUid = uploaderUid!!
+                    uploaderUid = uploaderUid // <= 핵심
                 )
+
                 db.collection("projects").add(project).await()
-                Toast.makeText(this@UploadActivity, "프로젝트가 성공적으로 업로드되었습니다.", Toast.LENGTH_SHORT).show()
+
+                Toast.makeText(
+                    this@UploadActivity,
+                    "프로젝트가 성공적으로 업로드되었습니다.",
+                    Toast.LENGTH_SHORT
+                ).show()
+
                 finish()
+
             } catch (e: Exception) {
                 Log.e("UploadActivity", "Upload failed", e)
                 Toast.makeText(this@UploadActivity, "업로드 실패: ${e.message}", Toast.LENGTH_LONG).show()
@@ -186,6 +209,7 @@ class UploadActivity : AppCompatActivity() {
         }
     }
 
+    // 이미지/텍스트/링크 변환
     private fun getBytesFromUri(uri: Uri): ByteArray? {
         return contentResolver.openInputStream(uri)?.use { inputStream ->
             val bitmap = BitmapFactory.decodeStream(inputStream) ?: return@use null
@@ -204,28 +228,29 @@ class UploadActivity : AppCompatActivity() {
         }
     }
 
-    private suspend fun processContent(): List<Map<String, Any>> = withContext(Dispatchers.IO) {
-        val processedList = mutableListOf<Map<String, Any>>()
-        contentList.forEach { item ->
-            when (item) {
-                is Uri -> {
-                    val imageBytes = getBytesFromUri(item)
-                    if (imageBytes != null) {
-                        if (imageBytes.size > 1_000_000) {
-                            throw Exception("이미지를 압축했지만 파일 크기가 여전히 1MB를 초과합니다.")
+    private suspend fun processContent(): List<Map<String, Any>> =
+        withContext(Dispatchers.IO) {
+            val processedList = mutableListOf<Map<String, Any>>()
+            contentList.forEach { item ->
+                when (item) {
+                    is Uri -> {
+                        val imageBytes = getBytesFromUri(item)
+                        if (imageBytes != null) {
+                            if (imageBytes.size > 1_000_000) {
+                                throw Exception("이미지를 압축했지만 파일 크기가 여전히 1MB를 초과합니다.")
+                            }
+                            val blob = Blob.fromBytes(imageBytes)
+                            processedList.add(mapOf("type" to "image", "value" to blob))
                         }
-                        val blob = Blob.fromBytes(imageBytes)
-                        processedList.add(mapOf("type" to "image", "value" to blob))
+                    }
+                    is String -> {
+                        val type = if (item.startsWith("http")) "link" else "text"
+                        processedList.add(mapOf("type" to type, "value" to item))
                     }
                 }
-                is String -> {
-                    val type = if (item.startsWith("http")) "link" else "text"
-                    processedList.add(mapOf("type" to type, "value" to item))
-                }
             }
+            processedList
         }
-        processedList
-    }
 
     private fun setLoading(isLoading: Boolean) {
         progressOverlay.visibility = if (isLoading) View.VISIBLE else View.GONE
@@ -235,4 +260,22 @@ class UploadActivity : AppCompatActivity() {
         findViewById<ImageButton>(R.id.btn_add_text).isEnabled = !isLoading
         findViewById<ImageButton>(R.id.btn_add_html).isEnabled = !isLoading
     }
+
+    private fun createUserDocumentIfNotExists(uid: String) {
+        val user = FirebaseAuth.getInstance().currentUser!!
+        val email = user.email ?: "unknown"
+
+        val userData = mapOf(
+            "userName" to email.substringBefore("@"),
+            "userProfile" to ""
+        )
+
+        db.collection("users").document(uid).get()
+            .addOnSuccessListener { doc ->
+                if (!doc.exists()) {
+                    db.collection("users").document(uid).set(userData)
+                }
+            }
+    }
+
 }

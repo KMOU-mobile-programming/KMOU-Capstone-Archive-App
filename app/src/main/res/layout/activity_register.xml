@@ -9,7 +9,6 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
 
-        <!-- 사용자 유형 선택 -->
         <TextView
             android:text="사용자 유형 선택"
             android:textSize="16sp"
@@ -24,7 +23,7 @@
             android:entries="@array/user_types"
             android:layout_marginBottom="16dp" />
 
-        <!-- 학생 입력 영역 -->
+        <!-- 학생 -->
         <LinearLayout
             android:id="@+id/studentLayout"
             android:orientation="vertical"
@@ -33,8 +32,8 @@
             android:layout_height="wrap_content">
 
             <EditText
-                android:id="@+id/editStudentId"
-                android:hint="학번 (아이디)"
+                android:id="@+id/editStudentNumber"
+                android:hint="학번"
                 android:inputType="number"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content" />
@@ -65,7 +64,7 @@
                 android:layout_height="wrap_content" />
         </LinearLayout>
 
-        <!-- 교수 입력 영역 -->
+        <!-- 교수 -->
         <LinearLayout
             android:id="@+id/professorLayout"
             android:orientation="vertical"
@@ -74,8 +73,9 @@
             android:layout_height="wrap_content">
 
             <EditText
-                android:id="@+id/editProfessorId"
-                android:hint="아이디"
+                android:id="@+id/editProfessorEmail"
+                android:hint="이메일"
+                android:inputType="textEmailAddress"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content" />
 
@@ -105,7 +105,7 @@
                 android:layout_height="wrap_content" />
         </LinearLayout>
 
-        <!-- 기업 입력 영역 -->
+        <!-- 기업 -->
         <LinearLayout
             android:id="@+id/companyLayout"
             android:orientation="vertical"
@@ -114,14 +114,15 @@
             android:layout_height="wrap_content">
 
             <EditText
-                android:id="@+id/editCompanyName"
-                android:hint="기업명"
+                android:id="@+id/editCompanyEmail"
+                android:hint="이메일"
+                android:inputType="textEmailAddress"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content" />
 
             <EditText
-                android:id="@+id/editCompanyId"
-                android:hint="아이디"
+                android:id="@+id/editCompanyName"
+                android:hint="기업명"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content" />
 
@@ -133,7 +134,6 @@
                 android:layout_height="wrap_content" />
         </LinearLayout>
 
-        <!-- 회원가입 버튼 -->
         <Button
             android:id="@+id/btnRegister"
             android:text="회원가입"

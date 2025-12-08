@@ -13,6 +13,7 @@ data class Project(
     val title: String = "",
     val team: String = "",
     val department: String = "",
+    var major: String = "",
     val year: String = "",
     val content: List<Map<String, Any>> = emptyList(), // 이미지 바이트와 텍스트를 모두 저장하기 위해 Any 타입 사용
     val createdAt: Long = 0L,

@@ -1,37 +1,47 @@
 package com.kmou.capstondesignarchive.Profile
 
+import android.content.Intent
 import android.os.Bundle
 import android.widget.Button
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import com.google.firebase.auth.FirebaseAuth
+import com.kmou.capstondesignarchive.LoginActivity
 import com.kmou.capstondesignarchive.R
 
 class ProfileActivity : AppCompatActivity() {
 
     private lateinit var btnWork: Button
     private lateinit var btnInfo: Button
-    private var userId: String? = null
+
+    private val auth = FirebaseAuth.getInstance()
+    private val uid: String?
+        get() = auth.currentUser?.uid
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_profile)
 
-        userId = intent.getStringExtra("userId")
+        // 🔥 로그인 검증
+        if (uid == null) {
+            startActivity(Intent(this, LoginActivity::class.java))
+            finish()
+            return
+        }
 
-        // 🔹 버튼 초기화 (제네릭 필수)
-        btnWork = findViewById<Button>(R.id.btnWork)
-        btnInfo = findViewById<Button>(R.id.btnInfo)
+        // UI 초기화
+        btnWork = findViewById(R.id.btnWork)
+        btnInfo = findViewById(R.id.btnInfo)
 
-        // 🔹 앱 진입 시 기본은 "정보" 탭
+        // 기본 탭 = Info
         selectTab(btnInfo)
         replaceFragment(ProfileInfoFragment())
 
-        // 🔹 탭 클릭 리스너
+        // 탭 클릭 이벤트
         btnWork.setOnClickListener {
             selectTab(btnWork)
-            val fragment = ProfileWorkFragment.newInstance(userId)
-            replaceFragment(fragment)
+            replaceFragment(ProfileWorkFragment())   // uid 전달 X
         }
 
         btnInfo.setOnClickListener {
@@ -40,7 +50,7 @@ class ProfileActivity : AppCompatActivity() {
         }
     }
 
-    // 🔹 프래그먼트 전환 함수
+    // 🔹 프래그먼트 교체
     private fun replaceFragment(fragment: Fragment) {
         supportFragmentManager.beginTransaction()
             .setCustomAnimations(android.R.anim.slide_in_left, android.R.anim.slide_out_right)
@@ -48,7 +58,7 @@ class ProfileActivity : AppCompatActivity() {
             .commit()
     }
 
-    // 🔹 탭 색상 및 배경 전환 함수
+    // 🔹 선택된 탭 UI 변경
     private fun selectTab(selected: Button) {
         val selectedBg = ContextCompat.getDrawable(this, R.drawable.tab_selected_bg)
         val unselectedBg = ContextCompat.getDrawable(this, R.drawable.tab_unselected_bg)

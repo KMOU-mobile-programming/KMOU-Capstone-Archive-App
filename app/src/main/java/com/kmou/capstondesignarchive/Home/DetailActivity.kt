@@ -52,7 +52,17 @@ class DetailActivity : AppCompatActivity() {
                     val project = document.toObject(Project::class.java)
                     project?.let {
                         findViewById<TextView>(R.id.detail_project_title).text = it.title
+
+                        //  팀 이름 표시 추가
+                        findViewById<TextView>(R.id.detail_team_name).text = "팀: ${it.team}"
+
+                        //  연도 추가
+                        findViewById<TextView>(R.id.detail_year_text).text = "연도: ${project.year}"
+
+                        //  업로드한 사람 정보 표시
                         loadAuthorInfo(it.uploaderUid)
+
+                        // 기존 content 렌더링 로직
                         displayContent(it.content)
                     }
                 } else {
@@ -69,11 +79,19 @@ class DetailActivity : AppCompatActivity() {
             .addOnSuccessListener { document ->
                 if (document.exists()) {
                     val user = document.toObject(User::class.java)
-                    findViewById<TextView>(R.id.author_name).text = user?.userName ?: "알 수 없음"
-                    // Glide를 사용하여 프로필 이미지 로드 (URL 방식)
-                    // 만약 사용자 프로필 이미지도 Blob이라면 로직 수정 필요
+
+                    // ⭐ 작성자 이름 표시
+                    findViewById<TextView>(R.id.author_name).text =
+                        user?.userName ?: "알 수 없음"
+
+                    // ⭐ 프로필 이미지
                     val profileImageView = findViewById<ImageView>(R.id.author_profile_image)
-                    Glide.with(this).load(user?.userProfile).placeholder(android.R.drawable.sym_def_app_icon).into(profileImageView)
+                    Glide.with(this)
+                        .load(user?.userProfile)
+                        .placeholder(android.R.drawable.sym_def_app_icon)
+                        .into(profileImageView)
+                } else {
+                    findViewById<TextView>(R.id.author_name).text = "알 수 없음"
                 }
             }
     }
@@ -134,9 +152,7 @@ class DetailActivity : AppCompatActivity() {
         }
     }
 
-    // dp를 픽셀로 변환하는 확장 함수
     private fun Int.dpToPx(): Int {
         return (this * resources.displayMetrics.density).toInt()
     }
 }
-
