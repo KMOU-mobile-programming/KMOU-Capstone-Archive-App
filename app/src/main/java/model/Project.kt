@@ -9,7 +9,7 @@ import com.google.firebase.firestore.Blob
  *                - value: 이미지 바이트(Blob), 텍스트 내용, 외부 링크 URL
  */
 data class Project(
-    val id: String = "",
+    var id: String = "",
     val title: String = "",
     val team: String = "",
     val department: String = "",

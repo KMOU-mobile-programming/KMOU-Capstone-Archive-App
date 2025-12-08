@@ -6,6 +6,16 @@
     android:padding="10dp"
     android:background="@drawable/card_background">
 
+    <ImageView
+        android:id="@+id/btnMore"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:padding="4dp"
+        android:src="@drawable/ic_more_vert"
+        android:layout_alignParentEnd="true"
+        android:layout_margin="4dp"
+        android:contentDescription="more options"/>
+
     <TextView
         android:id="@+id/projectTitle"
         android:layout_width="wrap_content"
