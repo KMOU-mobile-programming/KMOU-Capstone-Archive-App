@@ -2,9 +2,13 @@ package com.kmou.capstondesignarchive.Home
 
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.util.Base64
+import android.util.Log
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.View
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -13,6 +17,12 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.bumptech.glide.Glide
+import com.google.android.material.floatingactionbutton.FloatingActionButton
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.database.DataSnapshot
+import com.google.firebase.database.DatabaseError
+import com.google.firebase.database.FirebaseDatabase
+import com.google.firebase.database.ValueEventListener
 import com.google.firebase.firestore.Blob
 import com.google.firebase.firestore.FirebaseFirestore
 import com.kmou.capstondesignarchive.R
@@ -22,14 +32,29 @@ import com.kmou.capstondesignarchive.model.User
 class DetailActivity : AppCompatActivity() {
 
     private lateinit var db: FirebaseFirestore
+    private lateinit var rtdb: FirebaseDatabase
+    private lateinit var auth: FirebaseAuth
     private var projectId: String? = null
+    private var currentUserId: String? = null
+
+    private lateinit var fabBookmark: FloatingActionButton
+    private var isBookmarked = false
+
+    private val TAG = "DetailActivity"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_detail)
 
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+        }
+
         db = FirebaseFirestore.getInstance()
-        projectId = intent.getStringExtra("projectId")
+        rtdb = FirebaseDatabase.getInstance()
+        auth = FirebaseAuth.getInstance()
+        projectId = intent.getStringExtra("documentId")
+        currentUserId = auth.currentUser?.uid
 
         if (projectId == null) {
             Toast.makeText(this, "프로젝트 정보를 불러올 수 없습니다.", Toast.LENGTH_SHORT).show()
@@ -37,12 +62,83 @@ class DetailActivity : AppCompatActivity() {
             return
         }
 
+        fabBookmark = findViewById(R.id.fab_bookmark)
+
         setupCloseButton()
         loadProjectDetails()
+        checkBookmarkStatus()
+        setupBookmarkButton()
     }
 
     private fun setupCloseButton() {
         findViewById<ImageButton>(R.id.btn_close_detail).setOnClickListener { finish() }
+    }
+
+    private fun setupBookmarkButton() {
+        fabBookmark.setOnClickListener {
+            if (currentUserId == null) {
+                Toast.makeText(this, "로그인이 필요합니다.", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+
+            if (isBookmarked) {
+                removeBookmark()
+            } else {
+                addBookmark()
+            }
+        }
+    }
+
+    private fun checkBookmarkStatus() {
+        if (currentUserId == null) return
+
+        db.collection("users").document(currentUserId!!)
+            .collection("bookmarks").document(projectId!!)
+            .get()
+            .addOnSuccessListener { document ->
+                isBookmarked = document.exists()
+                updateBookmarkIcon()
+            }
+    }
+
+    private fun addBookmark() {
+        val bookmarkData = mapOf("timestamp" to System.currentTimeMillis())
+        db.collection("users").document(currentUserId!!)
+            .collection("bookmarks").document(projectId!!)
+            .set(bookmarkData)
+            .addOnSuccessListener {
+                isBookmarked = true
+                updateBookmarkIcon()
+                Toast.makeText(this, "북마크에 추가했습니다.", Toast.LENGTH_SHORT).show()
+            }
+            .addOnFailureListener { e ->
+                Log.e(TAG, "Error adding bookmark", e)
+                Toast.makeText(this, "북마크 추가에 실패했습니다: ${e.message}", Toast.LENGTH_LONG).show()
+            }
+    }
+
+    private fun removeBookmark() {
+        db.collection("users").document(currentUserId!!)
+            .collection("bookmarks").document(projectId!!)
+            .delete()
+            .addOnSuccessListener {
+                isBookmarked = false
+                updateBookmarkIcon()
+                Toast.makeText(this, "북마크에서 삭제했습니다.", Toast.LENGTH_SHORT).show()
+            }
+            .addOnFailureListener { e ->
+                Log.e(TAG, "Error removing bookmark", e)
+                Toast.makeText(this, "북마크 삭제에 실패했습니다: ${e.message}", Toast.LENGTH_LONG).show()
+            }
+    }
+
+    private fun updateBookmarkIcon() {
+        if (isBookmarked) {
+            fabBookmark.setImageResource(android.R.drawable.btn_star_big_on)
+        } else {
+            fabBookmark.setImageResource(android.R.drawable.btn_star_big_off)
+        }
+        fabBookmark.clearColorFilter()
     }
 
     private fun loadProjectDetails() {
@@ -52,17 +148,9 @@ class DetailActivity : AppCompatActivity() {
                     val project = document.toObject(Project::class.java)
                     project?.let {
                         findViewById<TextView>(R.id.detail_project_title).text = it.title
-
-                        //  팀 이름 표시 추가
                         findViewById<TextView>(R.id.detail_team_name).text = "팀: ${it.team}"
-
-                        //  연도 추가
                         findViewById<TextView>(R.id.detail_year_text).text = "연도: ${project.year}"
-
-                        //  업로드한 사람 정보 표시
                         loadAuthorInfo(it.uploaderUid)
-
-                        // 기존 content 렌더링 로직
                         displayContent(it.content)
                     }
                 } else {
@@ -75,25 +163,50 @@ class DetailActivity : AppCompatActivity() {
     }
 
     private fun loadAuthorInfo(authorId: String) {
-        db.collection("users").document(authorId).get()
-            .addOnSuccessListener { document ->
-                if (document.exists()) {
-                    val user = document.toObject(User::class.java)
+        if (authorId.isEmpty()) {
+            Log.d(TAG, "Author ID is empty. Skipping author info load.")
+            return
+        }
 
-                    // ⭐ 작성자 이름 표시
-                    findViewById<TextView>(R.id.author_name).text =
-                        user?.userName ?: "알 수 없음"
+        val userRef = rtdb.getReference("users").child(authorId)
+        userRef.addListenerForSingleValueEvent(object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                if (snapshot.exists()) {
+                    val user = snapshot.getValue(User::class.java)
+                    findViewById<TextView>(R.id.author_name).text = user?.name ?: "알 수 없음"
 
-                    // ⭐ 프로필 이미지
                     val profileImageView = findViewById<ImageView>(R.id.author_profile_image)
-                    Glide.with(this)
-                        .load(user?.userProfile)
-                        .placeholder(android.R.drawable.sym_def_app_icon)
-                        .into(profileImageView)
+                    val base64Image = user?.userProfile
+
+                    Log.d(TAG, "User Profile String Length: ${base64Image?.length}")
+
+                    if (!base64Image.isNullOrEmpty()) {
+                        try {
+                            val imageBytes = Base64.decode(base64Image, Base64.DEFAULT)
+                            Log.d(TAG, "Base64 decoding successful. Byte array size: ${imageBytes.size}")
+                            Glide.with(this@DetailActivity)
+                                .load(imageBytes)
+                                .placeholder(android.R.drawable.sym_def_app_icon)
+                                .error(android.R.drawable.sym_def_app_icon)
+                                .into(profileImageView)
+                        } catch (e: IllegalArgumentException) {
+                            Log.e(TAG, "Base64 decoding failed", e)
+                            profileImageView.setImageResource(android.R.drawable.sym_def_app_icon)
+                        }
+                    } else {
+                        Log.d(TAG, "userProfile string is null or empty.")
+                        profileImageView.setImageResource(android.R.drawable.sym_def_app_icon)
+                    }
                 } else {
                     findViewById<TextView>(R.id.author_name).text = "알 수 없음"
                 }
             }
+
+            override fun onCancelled(error: DatabaseError) {
+                Log.e(TAG, "Failed to load user data: ", error.toException())
+                findViewById<TextView>(R.id.author_name).text = "정보 로드 실패"
+            }
+        })
     }
 
     private fun displayContent(contentList: List<Map<String, Any>>) {
@@ -104,10 +217,7 @@ class DetailActivity : AppCompatActivity() {
             when (contentMap["type"]) {
                 "image" -> {
                     val imageView = ImageView(this)
-                    val params = LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                    )
+                    val params = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
                     params.bottomMargin = 16.dpToPx()
                     imageView.layoutParams = params
                     imageView.adjustViewBounds = true
@@ -122,10 +232,7 @@ class DetailActivity : AppCompatActivity() {
                 }
                 "text" -> {
                     val textView = TextView(this)
-                    textView.layoutParams = LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                    ).apply { bottomMargin = 16.dpToPx() }
+                    textView.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = 16.dpToPx() }
                     textView.text = contentMap["value"] as? String
                     textView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
                     textView.setTextColor(ContextCompat.getColor(this, android.R.color.black))
@@ -133,10 +240,7 @@ class DetailActivity : AppCompatActivity() {
                 }
                 "link" -> {
                     val linkTextView = TextView(this)
-                    linkTextView.layoutParams = LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                    ).apply { bottomMargin = 16.dpToPx() }
+                    linkTextView.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = 16.dpToPx() }
                     val url = contentMap["value"] as? String
                     linkTextView.text = url
                     linkTextView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)

@@ -12,6 +12,12 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.KMOUCapstoneDesignArchive">
         <activity
+            android:name=".Bookmark.BookmarkActivity"
+            android:exported="false" />
+        <activity
+            android:name=".Profile.DeveloperInfoActivity"
+            android:exported="false" />
+        <activity
             android:name=".Profile.EditProjectActivity"
             android:exported="false" />
         <activity

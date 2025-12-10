@@ -7,7 +7,9 @@ import android.widget.ImageView
 import android.widget.PopupMenu
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
+import com.bumptech.glide.Glide
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.Blob
 import com.kmou.capstondesignarchive.R
 import com.kmou.capstondesignarchive.model.Project
 
@@ -22,6 +24,7 @@ class WorkAdapter(
         val title: TextView = view.findViewById(R.id.itemProjectTitle)
         val department: TextView = view.findViewById(R.id.itemProjectDepartment)
         val btnMore: ImageView = view.findViewById(R.id.btnMore)
+        val thumbnail: ImageView = view.findViewById(R.id.item_image)
 
         init {
             view.setOnClickListener {
@@ -43,6 +46,18 @@ class WorkAdapter(
 
         holder.title.text = p.title
         holder.department.text = p.department
+
+        val firstImageBlob = p.content
+            .firstOrNull { it["type"] == "image" }?.get("value") as? Blob
+        val imageData = firstImageBlob?.toBytes()
+
+        if (imageData != null) {
+            Glide.with(holder.itemView.context)
+                .load(imageData)
+                .into(holder.thumbnail)
+        } else {
+            holder.thumbnail.setImageResource(android.R.drawable.ic_menu_gallery)
+        }
 
         holder.btnMore.setOnClickListener {
             val popup = PopupMenu(holder.itemView.context, holder.btnMore)

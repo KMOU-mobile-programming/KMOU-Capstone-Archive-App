@@ -13,6 +13,7 @@ import com.google.firebase.firestore.Blob
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
+import com.kmou.capstondesignarchive.Bookmark.BookmarkActivity
 import com.kmou.capstondesignarchive.Filtering.FilterBottomSheet
 import com.kmou.capstondesignarchive.LoginActivity
 import com.kmou.capstondesignarchive.Profile.ProfileActivity
@@ -52,6 +53,9 @@ class HomeActivity : AppCompatActivity(), FilterBottomSheet.OnFilterAppliedListe
 
     override fun onResume() {
         super.onResume()
+        // 화면이 다시 활성화될 때마다 프로젝트 목록을 새로고침하여
+        // 다른 화면(예: DetailActivity)에서 발생한 변경사항(예: 북마크 추가/삭제)을 반영할 수 있습니다.
+        // 단, 이 방식은 비효율적일 수 있으므로 추후 개선이 필요할 수 있습니다.
         refreshProjects()
     }
 
@@ -125,7 +129,6 @@ class HomeActivity : AppCompatActivity(), FilterBottomSheet.OnFilterAppliedListe
 
         searchIcon.setOnClickListener {
             startActivity(Intent(this, com.kmou.capstondesignarchive.Search.SearchActivity::class.java))
-            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
         }
 
         filterIcon.setOnClickListener {
@@ -148,7 +151,6 @@ class HomeActivity : AppCompatActivity(), FilterBottomSheet.OnFilterAppliedListe
 
                 R.id.nav_search -> {
                     startActivity(Intent(this, com.kmou.capstondesignarchive.Search.SearchActivity::class.java))
-                    overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
                     true
                 }
 
@@ -164,21 +166,20 @@ class HomeActivity : AppCompatActivity(), FilterBottomSheet.OnFilterAppliedListe
                     true
                 }
 
-//                R.id.nav_bookmark -> {
-//                    if (uid != null) {
-//                        val intent = Intent(this, BookmarkActivity::class.java)
-//                        intent.putExtra("uid", uid)
-//                        startActivity(intent)
-//                    } else {
-//                        Toast.makeText(this, "로그인이 필요합니다.", Toast.LENGTH_SHORT).show()
-//                    }
-//                    true
-//                }
+                R.id.nav_bookmark -> {
+                    if (uid != null) {
+                        val intent = Intent(this, BookmarkActivity::class.java)
+                        startActivity(intent)
+                    } else {
+                        Toast.makeText(this, "로그인이 필요합니다.", Toast.LENGTH_SHORT).show()
+                        startActivity(Intent(this, LoginActivity::class.java))
+                    }
+                    true
+                }
 
                 R.id.nav_profile -> {
                     if (uid != null) {
                         val intent = Intent(this, ProfileActivity::class.java)
-                        intent.putExtra("uid", uid)
                         startActivity(intent)
                     } else {
                         startActivity(Intent(this, LoginActivity::class.java))

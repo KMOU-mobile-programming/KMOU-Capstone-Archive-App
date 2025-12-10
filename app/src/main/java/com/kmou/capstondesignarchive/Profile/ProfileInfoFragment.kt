@@ -6,80 +6,66 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import androidx.fragment.app.Fragment
-import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.FirebaseDatabase
 import com.kmou.capstondesignarchive.R
 
 class ProfileInfoFragment : Fragment() {
 
-    private lateinit var tvSchool: TextView
+    private lateinit var tvStudentNumber: TextView
     private lateinit var tvFaculty: TextView
     private lateinit var tvMajor: TextView
-    private lateinit var tvName: TextView
 
-    private val auth = FirebaseAuth.getInstance()
     private val db = FirebaseDatabase.getInstance().reference
+    private var uid: String? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        arguments?.let {
+            uid = it.getString(ARG_UID)
+        }
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?
-    ): View {
+    ): View? {
         val view = inflater.inflate(R.layout.fragment_profile_info, container, false)
 
-        tvSchool = view.findViewById(R.id.tvSchool)
+        tvStudentNumber = view.findViewById(R.id.tvStudentNumber)
         tvFaculty = view.findViewById(R.id.tvFaculty)
         tvMajor = view.findViewById(R.id.tvMajor)
-        tvName = view.findViewById(R.id.tvName)
 
-        val uid = auth.currentUser?.uid ?: return view
-
-        loadProfileInfo(uid)
+        // 🔥 uid가 있을 때만 사용자 정보 로드
+        uid?.let { loadUserInfo(it) }
 
         return view
     }
 
-    // ---------------------------------------------------
-    // 🔥 uid 기반 프로필 정보 로딩
-    // ---------------------------------------------------
-    private fun loadProfileInfo(uid: String) {
+    private fun loadUserInfo(uid: String) {
         db.child("users").child(uid).get()
             .addOnSuccessListener { snapshot ->
-                if (!snapshot.exists()) {
-                    tvName.text = "사용자 정보를 불러올 수 없습니다."
-                    return@addOnSuccessListener
-                }
+                if (snapshot.exists()) {
+                    val studentNumber = snapshot.child("studentNumber").value?.toString() ?: "-"
+                    val faculty = snapshot.child("faculty").value?.toString() ?: "-"
+                    val major = snapshot.child("major").value?.toString() ?: "-"
 
-                val name = snapshot.child("name").value?.toString() ?: "이름 없음"
-                val role = snapshot.child("role").value?.toString() ?: "student"
-
-                tvSchool.text = "국립한국해양대학교"
-                tvName.text = name
-
-                when (role) {
-                    "student" -> {
-                        val faculty = snapshot.child("faculty").value?.toString() ?: ""
-                        val major = snapshot.child("major").value?.toString() ?: ""
-                        tvFaculty.text = "학부: $faculty"
-                        tvMajor.text = "전공: $major"
-                    }
-
-                    "professor" -> {
-                        val faculty = snapshot.child("faculty").value?.toString() ?: ""
-                        val major = snapshot.child("major").value?.toString() ?: ""
-                        tvFaculty.text = "소속: $faculty"
-                        tvMajor.text = "전공: $major"
-                    }
-
-                    "company" -> {
-                        val company = snapshot.child("companyName").value?.toString() ?: ""
-                        tvFaculty.text = "기업명: $company"
-                        tvMajor.text = ""
-                    }
+                    tvStudentNumber.text = "학번: $studentNumber"
+                    tvFaculty.text = "학부: $faculty"
+                    tvMajor.text = "전공: $major"
                 }
             }
-            .addOnFailureListener {
-                tvName.text = "DB 오류: ${it.message}"
-            }
+    }
+
+    companion object {
+        private const val ARG_UID = "user_uid"
+
+        fun newInstance(uid: String): ProfileInfoFragment {
+            val fragment = ProfileInfoFragment()
+            val args = Bundle()
+            args.putString(ARG_UID, uid)
+            fragment.arguments = args
+            return fragment
+        }
     }
 }

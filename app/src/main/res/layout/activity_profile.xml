@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:orientation="vertical"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -9,7 +10,31 @@
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="180dp"
-        android:background="#3F51B5" />
+        android:background="#3F51B5">
+
+        <ImageButton
+            android:id="@+id/btnSettings"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:src="@android:drawable/ic_menu_manage"
+            android:layout_gravity="start|top"
+            android:layout_marginTop="16dp"
+            android:layout_marginStart="16dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            app:tint="@android:color/white" />
+
+        <ImageButton
+            android:id="@+id/btnMore"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:src="@android:drawable/ic_menu_more"
+            android:layout_gravity="end|top"
+            android:layout_marginTop="16dp"
+            android:layout_marginEnd="16dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            app:tint="@android:color/white" />
+
+    </FrameLayout>
 
     <!-- 프로필 이미지 -->
     <ImageView
@@ -27,13 +52,13 @@
         android:id="@+id/tvProfileName"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="박채민"
+        android:text="이름 없음"
         android:textSize="18sp"
         android:textStyle="bold"
         android:layout_gravity="center"
         android:layout_marginTop="8dp" />
 
-    <!-- 탭 버튼 3개 -->
+    <!-- 탭 버튼 2개 -->
     <LinearLayout
         android:id="@+id/tabButtons"
         android:orientation="horizontal"

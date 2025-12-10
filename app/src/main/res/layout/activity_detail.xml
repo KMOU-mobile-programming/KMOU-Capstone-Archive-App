@@ -6,6 +6,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@android:color/white"
+    android:paddingTop="24dp"
     tools:context=".Home.DetailActivity">
 
     <!-- 닫기 버튼 -->
@@ -96,17 +97,16 @@
         app:layout_constraintEnd_toEndOf="parent"
         tools:text="2025" />
 
-
     <!-- 스크롤 가능한 콘텐츠 영역 -->
     <ScrollView
         android:id="@+id/scroll_view"
-        android:layout_width="411dp"
-        android:layout_height="523dp"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
         android:layout_marginTop="12dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/detail_team_name">
+        app:layout_constraintTop_toBottomOf="@id/detail_year_text">
 
         <LinearLayout
             android:id="@+id/detail_content_container"
@@ -117,5 +117,16 @@
             android:paddingEnd="16dp"
             android:paddingBottom="16dp" />
     </ScrollView>
+
+    <!-- 북마크 버튼 -->
+    <com.google.android.material.floatingactionbutton.FloatingActionButton
+        android:id="@+id/fab_bookmark"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_margin="16dp"
+        android:src="@android:drawable/btn_star"
+        app:tint="@null"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

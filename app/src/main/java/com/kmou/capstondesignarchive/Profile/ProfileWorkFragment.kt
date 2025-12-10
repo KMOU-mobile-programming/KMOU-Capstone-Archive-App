@@ -40,13 +40,14 @@ class ProfileWorkFragment : Fragment() {
             items = projectList,
             onClick = { project ->
                 val intent = Intent(requireContext(), ProjectDetailActivity::class.java)
-                intent.putExtra("projectId", project.id)
+                intent.putExtra("documentId", project.id)
                 startActivity(intent)
             },
             onEdit = { project ->
-                val intent = Intent(requireContext(), EditProjectActivity::class.java)
-                intent.putExtra("projectId", project.id)
-                startActivity(intent)
+                // val intent = Intent(requireContext(), EditProjectActivity::class.java)
+                // intent.putExtra("documentId", project.id)
+                // startActivity(intent)
+                 Toast.makeText(requireContext(), "수정 기능은 준비 중입니다.", Toast.LENGTH_SHORT).show()
             },
             onDelete = { project ->
                 showDeleteDialog(project)
@@ -61,6 +62,11 @@ class ProfileWorkFragment : Fragment() {
         loadMyProjects()
 
         return view
+    }
+
+    override fun onResume() {
+        super.onResume()
+        loadMyProjects()
     }
 
     // ---------------------------------------------------------

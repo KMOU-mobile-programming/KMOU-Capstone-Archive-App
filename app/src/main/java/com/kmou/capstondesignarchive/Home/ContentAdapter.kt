@@ -24,8 +24,7 @@ class ContentAdapter(private val items: List<ContentItem>) :
                 if (position != RecyclerView.NO_POSITION) {
                     val clickedItem = items[position]
                     val intent = Intent(itemView.context, DetailActivity::class.java)
-                    // "projectId"라는 키로 고유 ID를 전달
-                    intent.putExtra("projectId", clickedItem.id)
+                    intent.putExtra("documentId", clickedItem.id)
                     itemView.context.startActivity(intent)
                 }
             }
@@ -40,11 +39,13 @@ class ContentAdapter(private val items: List<ContentItem>) :
 
     override fun onBindViewHolder(holder: ContentViewHolder, position: Int) {
         val item = items[position]
-        Glide.with(holder.itemView.context)
-            .load(item.imageData)
-            .placeholder(android.R.drawable.ic_menu_gallery)
-            .error(android.R.drawable.ic_dialog_alert)
-            .into(holder.itemImage)
+        if (item.imageData != null) {
+            Glide.with(holder.itemView.context)
+                .load(item.imageData)
+                .into(holder.itemImage)
+        } else {
+            holder.itemImage.setImageResource(android.R.drawable.ic_menu_gallery)
+        }
 
         holder.itemTitle.text = item.title
         holder.itemSubtitle.text = item.subtitle

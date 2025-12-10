@@ -6,73 +6,8 @@
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:background="@color/white"
+    android:paddingTop="24dp"
     tools:context=".Search.SearchActivity">
-
-    <!-- 상단 바 -->
-    <androidx.constraintlayout.widget.ConstraintLayout
-        android:id="@+id/top_bar"
-        android:layout_width="match_parent"
-        android:layout_height="80dp"
-        android:background="#3F51B5"
-        android:paddingStart="16dp"
-        android:paddingEnd="16dp">
-
-        <!-- 돋보기 아이콘 -->
-        <ImageView
-            android:id="@+id/icon_search_top"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:src="@drawable/ic_search"
-            app:tint="@color/white"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintVertical_bias="0.3" />
-
-
-        <!-- 앱 타이틀 -->
-        <LinearLayout
-            android:id="@+id/title_container"
-            android:orientation="vertical"
-            app:layout_constraintStart_toEndOf="@id/icon_search_top"
-            app:layout_constraintEnd_toStartOf="@id/icon_filter"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintBottom_toBottomOf="parent"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:gravity="center">
-
-            <TextView
-                android:text="KMOU"
-                android:textColor="@color/white"
-                android:textSize="16sp"
-                android:textStyle="bold"
-                android:gravity="center"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content" />
-
-            <TextView
-                android:text="Capstone Design archive"
-                android:textColor="@color/white"
-                android:textSize="12sp"
-                android:gravity="center"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content" />
-        </LinearLayout>
-
-        <!-- 필터 아이콘 -->
-        <ImageView
-            android:id="@+id/icon_filter"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:src="@drawable/ic_filter"
-            app:tint="@color/white"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintBottom_toBottomOf="parent" />
-
-
-    </androidx.constraintlayout.widget.ConstraintLayout>
 
     <!-- 검색창 -->
     <LinearLayout
@@ -119,16 +54,6 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:paddingTop="8dp"
-        android:clipToPadding="false" />
-
-    <!-- 검색 결과 -->
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/recyclerSearch"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:layout_marginTop="6dp"
-        android:paddingHorizontal="16dp"
-        android:clipToPadding="false"
-        tools:listitem="@layout/item_search_result" />
+        android.clipToPadding="false" />
 
 </LinearLayout>

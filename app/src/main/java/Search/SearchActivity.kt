@@ -1,8 +1,10 @@
 package com.kmou.capstondesignarchive.Search
 
+import android.os.Build
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.View
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.TextView
@@ -15,6 +17,7 @@ import com.kmou.capstondesignarchive.R
 
 // ✅ Firestore의 문서 구조를 반영한 데이터 클래스
 data class Project(
+    var documentId: String = "",
     val title: String = "",
     val team: String = "",
     val department: String = "",
@@ -36,6 +39,11 @@ class SearchActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_search)
+
+        // ✅ Status Bar 아이콘 색상 변경 (Light Mode)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+        }
 
         // ✅ Firestore 초기화
         db = FirebaseFirestore.getInstance()
@@ -61,10 +69,9 @@ class SearchActivity : AppCompatActivity() {
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
         })
 
-        // ✅ 취소 버튼 클릭 시 검색창 초기화
+        // ✅ 취소 버튼 클릭 시 액티비티 종료
         btnCancel.setOnClickListener {
-            searchInput.text.clear()
-            filterProjects("")
+            finish()
         }
     }
 
@@ -76,6 +83,7 @@ class SearchActivity : AppCompatActivity() {
                 projectList.clear()
                 for (doc in result) {
                     val project = doc.toObject(Project::class.java)
+                    project.documentId = doc.id
                     projectList.add(project)
                 }
                 filteredList.clear()

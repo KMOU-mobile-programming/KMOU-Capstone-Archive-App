@@ -38,11 +38,7 @@ class SearchAdapter(private val projectList: List<Project>) :
         holder.itemView.setOnClickListener {
             val context = holder.itemView.context
             val intent = Intent(context, DetailActivity::class.java)
-            intent.putExtra("title", project.title)
-            intent.putExtra("team", project.team)
-            intent.putExtra("department", project.department)
-            intent.putExtra("summary", project.summary)
-            intent.putExtra("createdAt", project.createdAt)
+            intent.putExtra("documentId", project.documentId)
             context.startActivity(intent)
         }
     }
