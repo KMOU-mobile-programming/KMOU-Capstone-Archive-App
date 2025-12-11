@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
 import android.util.Base64
+import android.util.TypedValue
 import android.widget.Button
 import android.widget.ImageButton
 import android.widget.ImageView
@@ -13,14 +14,20 @@ import android.widget.PopupMenu
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import com.bumptech.glide.Glide
+import com.google.android.material.bottomnavigation.BottomNavigationView
+import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.FirebaseDatabase
+import com.kmou.capstondesignarchive.Bookmark.BookmarkActivity
+import com.kmou.capstondesignarchive.Home.HomeActivity
 import com.kmou.capstondesignarchive.LoginActivity
 import com.kmou.capstondesignarchive.R
+import com.kmou.capstondesignarchive.Upload.UploadActivity
 import java.io.ByteArrayOutputStream
 
 class ProfileActivity : AppCompatActivity() {
@@ -31,6 +38,8 @@ class ProfileActivity : AppCompatActivity() {
     private lateinit var btnMore: ImageButton
     private lateinit var tvProfileName: TextView
     private lateinit var imgProfile: ImageView
+    private lateinit var bottomNav: BottomNavigationView
+    private lateinit var fabUpload: FloatingActionButton
 
     private val auth = FirebaseAuth.getInstance()
     private val db = FirebaseDatabase.getInstance().reference
@@ -61,7 +70,10 @@ class ProfileActivity : AppCompatActivity() {
         btnMore = findViewById(R.id.btnMore)
         tvProfileName = findViewById(R.id.tvProfileName)
         imgProfile = findViewById(R.id.imgProfile)
+        bottomNav = findViewById(R.id.bottom_navigation)
+        fabUpload = findViewById(R.id.fab_upload)
 
+        setupBottomNavigation()
         loadProfile(uid!!)
 
         // 기본 탭 = Info
@@ -88,13 +100,13 @@ class ProfileActivity : AppCompatActivity() {
         }
 
         // 설정 버튼 클릭 이벤트
-        btnSettings.setOnClickListener {
+        btnSettings.setOnClickListener { 
             val popup = PopupMenu(this, it)
             popup.menuInflater.inflate(R.menu.settings_menu, popup.menu)
             popup.setOnMenuItemClickListener { item ->
                 when (item.itemId) {
                     R.id.menu_info -> {
-                        startActivity(Intent(this, DeveloperInfoActivity::class.java))
+                        showDeveloperInfoDialog()
                         true
                     }
                     R.id.menu_logout -> {
@@ -112,7 +124,7 @@ class ProfileActivity : AppCompatActivity() {
         }
 
         // 더보기 버튼 클릭 이벤트
-        btnMore.setOnClickListener {
+        btnMore.setOnClickListener { 
             val popup = PopupMenu(this, it)
             popup.menuInflater.inflate(R.menu.more_menu, popup.menu)
             popup.setOnMenuItemClickListener { item ->
@@ -125,6 +137,78 @@ class ProfileActivity : AppCompatActivity() {
                 }
             }
             popup.show()
+        }
+
+        fabUpload.setOnClickListener {
+            val intent = Intent(this, UploadActivity::class.java)
+            intent.putExtra("uid", uid)
+            startActivity(intent)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        bottomNav.selectedItemId = R.id.nav_profile
+    }
+    
+    private fun showDeveloperInfoDialog() {
+        val developerInfo = """
+        이름: 강경빈
+이메일: kkb@kmou.ac.kr
+
+        이름: 박채민
+이메일: pcm@kmou.ac.kr
+
+        이름: 강민수
+이메일: kms@kmou.ac.kr
+
+        Capstone Design 2024
+        """.trimIndent()
+
+        AlertDialog.Builder(this)
+            .setTitle("개발자 정보")
+            .setMessage(developerInfo)
+            .setPositiveButton("확인", null)
+            .show()
+    }
+
+    private fun setupBottomNavigation() {
+        bottomNav.setOnItemSelectedListener { item ->
+            when (item.itemId) {
+                R.id.nav_home -> {
+                    startActivity(Intent(this, HomeActivity::class.java))
+                    finish()
+                    true
+                }
+                R.id.nav_search -> {
+                    startActivity(Intent(this, com.kmou.capstondesignarchive.Search.SearchActivity::class.java))
+                    true
+                }
+                R.id.nav_upload -> {
+                    if (uid != null) {
+                        val intent = Intent(this, UploadActivity::class.java)
+                        intent.putExtra("uid", uid)
+                        startActivity(intent)
+                    } else {
+                        Toast.makeText(this, "로그인이 필요합니다.", Toast.LENGTH_SHORT).show()
+                        startActivity(Intent(this, LoginActivity::class.java))
+                    }
+                    true
+                }
+                R.id.nav_bookmark -> {
+                    if (uid != null) {
+                        startActivity(Intent(this, BookmarkActivity::class.java))
+                        finish()
+                    } else {
+                        startActivity(Intent(this, LoginActivity::class.java))
+                    }
+                    true
+                }
+                R.id.nav_profile -> {
+                    true
+                }
+                else -> false
+            }
         }
     }
 
@@ -159,7 +243,7 @@ class ProfileActivity : AppCompatActivity() {
                     val decodedBytes = Base64.decode(base64Image, Base64.DEFAULT)
                     Glide.with(this).load(decodedBytes).circleCrop().into(imgProfile)
                 }
-                .addOnFailureListener {
+                .addOnFailureListener { 
                     Toast.makeText(this, "DB 업로드에 실패했습니다.", Toast.LENGTH_SHORT).show()
                 }
 
@@ -186,13 +270,17 @@ class ProfileActivity : AppCompatActivity() {
     private fun selectTab(selected: Button) {
         val selectedBg = ContextCompat.getDrawable(this, R.drawable.tab_selected_bg)
         val unselectedBg = ContextCompat.getDrawable(this, R.drawable.tab_unselected_bg)
-        val white = ContextCompat.getColor(this, android.R.color.white)
-        val black = ContextCompat.getColor(this, android.R.color.black)
+        
+        val typedValue = TypedValue()
+        theme.resolveAttribute(com.google.android.material.R.attr.colorOnPrimary, typedValue, true)
+        val colorOnPrimary = typedValue.data
+        theme.resolveAttribute(com.google.android.material.R.attr.colorOnSurface, typedValue, true)
+        val colorOnSurface = typedValue.data
 
         val buttons = listOf(btnWork, btnInfo)
         buttons.forEach { btn ->
             btn.background = if (btn == selected) selectedBg else unselectedBg
-            btn.setTextColor(if (btn == selected) white else black)
+            btn.setTextColor(if (btn == selected) colorOnPrimary else colorOnSurface)
         }
     }
 }

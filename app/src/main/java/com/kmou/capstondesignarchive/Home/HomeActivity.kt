@@ -30,6 +30,7 @@ class HomeActivity : AppCompatActivity(), FilterBottomSheet.OnFilterAppliedListe
     private lateinit var db: FirebaseFirestore
     private lateinit var recyclerView: RecyclerView
     private lateinit var adapter: ContentAdapter
+    private lateinit var bottomNav: BottomNavigationView
     private val contentList = mutableListOf<ContentItem>()
 
     private var lastVisible: DocumentSnapshot? = null
@@ -44,6 +45,7 @@ class HomeActivity : AppCompatActivity(), FilterBottomSheet.OnFilterAppliedListe
         setContentView(R.layout.activity_home)
 
         db = FirebaseFirestore.getInstance()
+        bottomNav = findViewById(R.id.bottom_navigation)
 
         setupRecyclerView()
         setupTopBarListeners()
@@ -53,9 +55,8 @@ class HomeActivity : AppCompatActivity(), FilterBottomSheet.OnFilterAppliedListe
 
     override fun onResume() {
         super.onResume()
-        // 화면이 다시 활성화될 때마다 프로젝트 목록을 새로고침하여
-        // 다른 화면(예: DetailActivity)에서 발생한 변경사항(예: 북마크 추가/삭제)을 반영할 수 있습니다.
-        // 단, 이 방식은 비효율적일 수 있으므로 추후 개선이 필요할 수 있습니다.
+        // 다른 액티비티에서 돌아왔을 때 홈 아이템을 선택 상태로 만듭니다.
+        bottomNav.selectedItemId = R.id.nav_home
         refreshProjects()
     }
 
@@ -139,8 +140,6 @@ class HomeActivity : AppCompatActivity(), FilterBottomSheet.OnFilterAppliedListe
 
     // 🔻 하단 네비게이션
     private fun setupBottomNavigation() {
-        val bottomNav: BottomNavigationView = findViewById(R.id.bottom_navigation)
-
         bottomNav.setOnItemSelectedListener { item ->
             when (item.itemId) {
 

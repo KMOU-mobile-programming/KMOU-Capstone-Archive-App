@@ -11,6 +11,13 @@ import com.kmou.capstondesignarchive.Home.ContentItem
 import com.google.firebase.firestore.Blob
 import com.kmou.capstondesignarchive.model.Project
 import android.widget.Toast
+import com.google.android.material.bottomnavigation.BottomNavigationView
+import android.content.Intent
+import com.kmou.capstondesignarchive.Home.HomeActivity
+import com.kmou.capstondesignarchive.Profile.ProfileActivity
+import com.kmou.capstondesignarchive.Upload.UploadActivity
+import com.kmou.capstondesignarchive.LoginActivity
+
 
 class BookmarkActivity : AppCompatActivity() {
 
@@ -18,6 +25,7 @@ class BookmarkActivity : AppCompatActivity() {
     private lateinit var db: FirebaseFirestore
     private lateinit var recyclerView: RecyclerView
     private lateinit var adapter: BookmarkAdapter
+    private lateinit var bottomNav: BottomNavigationView
     private val bookmarkList = mutableListOf<ContentItem>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -31,7 +39,9 @@ class BookmarkActivity : AppCompatActivity() {
         setSupportActionBar(toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
+        bottomNav = findViewById(R.id.bottom_navigation)
         setupRecyclerView()
+        setupBottomNavigation()
 
         if (auth.currentUser != null) {
             loadBookmarkedProjects()
@@ -41,11 +51,56 @@ class BookmarkActivity : AppCompatActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        bottomNav.selectedItemId = R.id.nav_bookmark
+    }
+
     private fun setupRecyclerView() {
         recyclerView = findViewById(R.id.bookmark_recycler_view)
         adapter = BookmarkAdapter(bookmarkList)
         recyclerView.adapter = adapter
         recyclerView.layoutManager = GridLayoutManager(this, 2) // 2열 그리드
+    }
+
+    private fun setupBottomNavigation() {
+        bottomNav.setOnItemSelectedListener { item ->
+            when (item.itemId) {
+                R.id.nav_home -> {
+                    startActivity(Intent(this, HomeActivity::class.java))
+                    finish()
+                    true
+                }
+                R.id.nav_search -> {
+                    startActivity(Intent(this, com.kmou.capstondesignarchive.Search.SearchActivity::class.java))
+                    true
+                }
+                R.id.nav_upload -> {
+                    if (auth.currentUser != null) {
+                        val intent = Intent(this, UploadActivity::class.java)
+                        intent.putExtra("uid", auth.currentUser?.uid)
+                        startActivity(intent)
+                    } else {
+                        Toast.makeText(this, "로그인이 필요합니다.", Toast.LENGTH_SHORT).show()
+                        startActivity(Intent(this, LoginActivity::class.java))
+                    }
+                    true
+                }
+                R.id.nav_bookmark -> {
+                    true
+                }
+                R.id.nav_profile -> {
+                    if (auth.currentUser != null) {
+                        startActivity(Intent(this, ProfileActivity::class.java))
+                        finish()
+                    } else {
+                        startActivity(Intent(this, LoginActivity::class.java))
+                    }
+                    true
+                }
+                else -> false
+            }
+        }
     }
 
     private fun loadBookmarkedProjects() {

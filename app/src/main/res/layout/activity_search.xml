@@ -5,7 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@color/white"
+    android:background="?android:attr/colorBackground"
     android:paddingTop="24dp"
     tools:context=".Search.SearchActivity">
 
@@ -24,7 +24,7 @@
             android:layout_width="20dp"
             android:layout_height="20dp"
             android:src="@drawable/ic_search"
-            app:tint="@color/darker_gray"
+            app:tint="?android:attr/textColorHint"
             android:contentDescription="@string/desc_search_icon" />
 
         <EditText
@@ -35,7 +35,7 @@
             android:layout_marginStart="8dp"
             android:background="@android:color/transparent"
             android:hint="Search ..."
-            android:textColorHint="@color/darker_gray"
+            android:textColorHint="?android:attr/textColorHint"
             android:inputType="text"
             android:textSize="15sp" />
 
@@ -44,7 +44,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="취소"
-            android:textColor="@color/black"
+            android:textColor="?android:attr/textColorPrimary"
             android:textSize="15sp"
             android:paddingStart="8dp" />
     </LinearLayout>
